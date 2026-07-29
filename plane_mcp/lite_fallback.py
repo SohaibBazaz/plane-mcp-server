@@ -40,7 +40,13 @@ def lite_or_fallback(
 
     full = full_call()
     items = full if isinstance(full, list) else full.results
-    results = [lite_item_cls.model_validate(item.model_dump()) for item in items]
+    _lite_fields = set(lite_item_cls.model_fields)
+    results = [
+        lite_item_cls.model_validate(
+            {k: v for k, v in item.model_dump().items() if k in _lite_fields}
+        )
+        for item in items
+    ]
 
     if isinstance(full, list):
         return lite_response_cls.model_validate(

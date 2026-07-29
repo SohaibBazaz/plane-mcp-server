@@ -20,10 +20,11 @@ from plane.models.projects import (
     Project,
     ProjectFeature,
     ProjectLite,
+    ProjectMember,
     ProjectWorklogSummary,
     UpdateProject,
 )
-from plane.models.query_params import MemberListQueryParams, PaginatedQueryParams, ProjectLiteListQueryParams
+from plane.models.query_params import MemberListQueryParams, MemberQueryParams, PaginatedQueryParams, ProjectLiteListQueryParams
 
 from plane_mcp.client import get_plane_client_context
 from plane_mcp.lite_fallback import lite_or_fallback
@@ -356,7 +357,30 @@ def register_project_tools(mcp: FastMCP) -> None:
             per_page=per_page,
             order_by=order_by,
         )
-        return client.projects.get_members_lite(workspace_slug=workspace_slug, project_id=project_id, params=params)
+        def _full():
+            return client.projects.get_members(
+                workspace_slug=workspace_slug,
+                project_id=project_id,
+                params=MemberQueryParams(
+                    first_name=first_name,
+                    last_name=last_name,
+                    email=email,
+                    display_name=display_name,
+                    role_slug=role_slug,
+                    is_active=is_active,
+                    is_bot=is_bot,
+                    order_by=order_by,
+                ),
+            )
+
+        return lite_or_fallback(
+            lambda: client.projects.get_members_lite(
+                workspace_slug=workspace_slug, project_id=project_id, params=params
+            ),
+            _full,
+            ProjectMember,
+            PaginatedProjectMemberResponse,
+        )
 
     @mcp.tool()
     def update_project_features(
