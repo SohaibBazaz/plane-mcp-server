@@ -1,0 +1,26 @@
+services:
+  mcp:
+    build:
+      context: .
+    restart: always
+    environment:
+      PLANE_BASE_URL: "https://plane.coldpeak.co"
+      PLANE_OAUTH_PROVIDER_CLIENT_ID: "dummy_client_id"
+      PLANE_OAUTH_PROVIDER_CLIENT_SECRET: "dummy_client_secret"
+      PLANE_OAUTH_PROVIDER_BASE_URL: "http://localhost:8211"
+      REDIS_HOST: valkey
+      REDIS_PORT: "6379"
+    depends_on:
+      valkey:
+        condition: service_healthy
+    ports:
+      - "8211"
+
+  valkey:
+    image: valkey/valkey:8-alpine
+    restart: always
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
